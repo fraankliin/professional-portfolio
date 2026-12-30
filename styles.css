@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════
-   FRANKLIN CASTAÑEDA — PORTFOLIO 2025
+   FRANKLIN CASTAÑEDA — PORTFOLIO
    Theme: Dark AI / Precision Engineering
    ══════════════════════════════════════ */
 
@@ -656,6 +656,12 @@ body {
   font-size: 0.78rem;
   color: var(--text-dim);
   white-space: nowrap;
+}
+
+.tl-project {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
 }
 
 .tl-desc {
