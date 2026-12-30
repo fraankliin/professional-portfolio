@@ -4,33 +4,31 @@
 
 document.addEventListener('DOMContentLoaded', () => {
 
-  // ── Navbar scroll effect ──
   const nav = document.getElementById('mainNav');
-  window.addEventListener('scroll', () => {
-    nav.classList.toggle('scrolled', window.scrollY > 50);
-  }, { passive: true });
-
-  // ── Mobile menu toggle ──
   const hamburger = document.getElementById('hamburgerBtn');
   const mobileMenu = document.getElementById('mobileMenu');
 
-  hamburger?.addEventListener('click', () => {
-    mobileMenu.classList.toggle('open');
-    const icon = hamburger.querySelector('i');
-    icon.className = mobileMenu.classList.contains('open') ? 'bi bi-x-lg' : 'bi bi-list';
-  });
+  function setMenuOpen(open) {
+    mobileMenu.classList.toggle('open', open);
+    hamburger.setAttribute('aria-expanded', String(open));
+    hamburger.querySelector('i').className = open ? 'bi bi-x-lg' : 'bi bi-list';
+  }
 
-  // Close mobile menu on link click
-  mobileMenu?.querySelectorAll('a').forEach(link => {
-    link.addEventListener('click', () => {
-      mobileMenu.classList.remove('open');
-      hamburger.querySelector('i').className = 'bi bi-list';
-    });
+  hamburger.addEventListener('click', () => setMenuOpen(!mobileMenu.classList.contains('open')));
+  document.addEventListener('click', event => {
+    if (mobileMenu.classList.contains('open') && !hamburger.contains(event.target)) {
+      setMenuOpen(false);
+    }
   });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && mobileMenu.classList.contains('open')) {
+      setMenuOpen(false);
+      hamburger.focus();
+    }
+  });
+  window.matchMedia('(min-width: 768px)').addEventListener('change', () => setMenuOpen(false));
 
   // ── Scroll Reveal ──
-  const srElements = document.querySelectorAll('.sr');
-
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
@@ -38,9 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
         observer.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-
-  srElements.forEach(el => observer.observe(el));
+  }, { threshold: 0, rootMargin: '0px 0px -40px 0px' });
 
   // ── Auto-apply SR to section children ──
   const autoSRSelectors = [
@@ -61,48 +57,31 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Re-observe after class addition
   document.querySelectorAll('.sr:not(.visible)').forEach(el => observer.observe(el));
 
-  // ── Active nav link on scroll ──
-  const sections = document.querySelectorAll('section[id]');
-  const navAnchors = document.querySelectorAll('.nav-links a');
+  // A tall section may never reach a fixed intersection ratio on small screens.
+  const sections = Array.from(document.querySelectorAll('section[id]'));
+  const navAnchors = nav.querySelectorAll('.nav-links a, .nav-mobile-menu a');
+  let activeId;
 
-  const sectionObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const id = entry.target.getAttribute('id');
-        navAnchors.forEach(a => {
-          a.style.color = a.getAttribute('href') === `#${id}`
-            ? 'var(--accent)'
-            : '';
-        });
-      }
+  function updateNav() {
+    nav.classList.toggle('scrolled', window.scrollY > 50);
+    const marker = nav.offsetHeight + window.innerHeight * 0.25;
+    const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+    const current = atBottom
+      ? sections.at(-1)
+      : sections.findLast(section => section.getBoundingClientRect().top <= marker);
+    if (current?.id === activeId) return;
+    activeId = current?.id;
+    navAnchors.forEach(link => {
+      if (link.hash === '#' + activeId) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
     });
-  }, { threshold: 0.4 });
-
-  sections.forEach(s => sectionObserver.observe(s));
-
-  // ── Typing effect for hero subtitle ──
-  const heroSub = document.querySelector('.hero-sub');
-  if (heroSub) {
-    const original = heroSub.innerHTML;
-    // Just keep the text, no typing animation needed for multiline
-    // Subtle fade in via CSS handles this
   }
 
-  // ── Smooth scroll for anchor links ──
-  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-      e.preventDefault();
-      const target = document.querySelector(this.getAttribute('href'));
-      if (target) {
-        const offset = 64; // nav height
-        const top = target.getBoundingClientRect().top + window.scrollY - offset;
-        window.scrollTo({ top, behavior: 'smooth' });
-      }
-    });
-  });
+  window.addEventListener('scroll', updateNav, { passive: true });
+  window.addEventListener('resize', updateNav);
+  updateNav();
 
   // ── Orbit dots hover pause ──
   const heroVisual = document.querySelector('.hero-visual');
